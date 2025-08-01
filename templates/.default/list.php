@@ -1,256 +1,197 @@
 <?php
 if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true) die();
+
+// Подключаем стили и скрипты
+$APPLICATION->SetAdditionalCSS($this->GetFolder() . '/style.css');
+$APPLICATION->AddHeadScript($this->GetFolder() . '/script.js');
 ?>
-<div class="tariffs-list">
-<? foreach ($arResult['ITEMS'] as $arItem): ?>
-    <div class="tariff-card js-popup-block" data-id="<?= $arItem['ID'] ?>">
-        
-        <!-- Скрытые данные для системы корзины -->
-        <div style="display: none;" 
-             data-item='{"ID":"<?= $arItem['ID'] ?>","IBLOCK_ID":"<?= $arItem['IBLOCK_ID'] ?>","PRODUCT_ID":"<?= $arItem['ID'] ?>","QUANTITY":<?= $arItem['VEHICLE_COUNT'] ?: 1 ?>,"PRICE":"<?= $arItem['PRICE'] ?>","NAME":"<?= htmlspecialchars($arItem['NAME'], ENT_QUOTES) ?>","CURRENCY":"RUB","MEASURE_RATIO":"1","AVAILABLE_QUANTITY":"<?= $arItem['CATALOG_QUANTITY'] ?>","CHECK_MAX_QUANTITY":"Y"}'></div>
-        
-        <? if ($arItem['PREVIEW_PIC']): ?>
-            <img src="<?= $arItem['PREVIEW_PIC'] ?>" alt="<?= $arItem['NAME'] ?>" class="tariff-card__img">
-        <? endif; ?>
 
-        <h3 class="tariff-card__title"><?= $arItem['NAME'] ?></h3>
-       <div class="tariff-card__price">
-    <?= ($arItem['PRICE'] > 0)
-        ? number_format($arItem['PRICE'], 0, '.', ' ') . ' ₽'
-        : 'Цена по договорённости' ?>
-</div>
-        <div class="tariff-card__text"><?= $arItem['PREVIEW_TEXT'] ?></div>
+<div class="tariffs-catalog">
+    <!-- Заголовок -->
+    <div class="tariffs-header">
+        <h1 class="tariffs-header__title">Тарифы мониторинга транспорта</h1>
+        <p class="tariffs-header__description">
+            Выберите оптимальный тариф для мониторинга вашего автопарка. 
+            Современные решения для контроля и управления транспортом.
+        </p>
+    </div>
 
-        <div class="tariff-detail__props">
-            <p><strong>Тип подключения:</strong> <?= htmlspecialchars($arItem['CONNECTION_TYPE']) ?></p>
-            <p><strong>Оборудование:</strong> <?= $arItem['HAS_EQUIPMENT'] ? 'Да (' . htmlspecialchars($arItem['EQUIPMENT_TYPE']) . ')' : 'Нет' ?></p>
-            <p><strong>CAN-шина:</strong> <?= $arItem['HAS_CAN'] ? 'Да' : 'Нет' ?></p>
-            <p><strong>Блокировка двигателя:</strong> <?= $arItem['HAS_ENGINE_BLOCK'] ? 'Да' : 'Нет' ?></p>
-            <p><strong>Установка и настройка:</strong> <?= $arItem['HAS_INSTALLATION'] ? 'Да' : 'Нет' ?></p>
-            <p><strong>Консультация:</strong> <?= $arItem['HAS_CONSULTATION'] ? 'Да' : 'Нет' ?></p>
-            <p><strong>Оборудование (₽):</strong> <?= number_format($arItem['EQUIPMENT_COST'], 0, '.', ' ') ?></p>
-            <p><strong>Установка (₽):</strong> <?= number_format($arItem['INSTALLATION_COST'], 0, '.', ' ') ?></p>
-            <p><strong>Абонентская плата (₽/год):</strong> <?= number_format($arItem['SUBSCRIPTION_COST'], 0, '.', ' ') ?></p>
-            <p><strong>Состав пакета:</strong><br><?= $arItem['PACKAGE_DESCRIPTION'] ?></p>
-        </div>
+    <!-- Сетка тарифов -->
+    <div class="tariffs-grid">
+        <?php foreach ($arResult['ITEMS'] as $arItem): ?>
+            <div class="tariff-card js-popup-block" data-id="<?= $arItem['ID'] ?>">
 
-        <!-- Блок покупки в точном стиле Aspro -->
-        <div class="catalog-block__info-bottom">
-            <div class="line-block line-block--8 line-block--8-vertical flexbox--wrap flexbox--justify-center">
-                <div class="line-block__item js-btn-state-wrapper flex-1 catalog-wide-button">
-                    <div class="js-replace-btns js-config-btns" data-btn-config='{"BASKET_URL":"","BASKET":true,"ORDER_BTN":false,"BTN_CLASS":"btn-sm btn-wide","BTN_CLASS_MORE":"btn-sm bg-theme-target border-theme-target","BTN_IN_CART_CLASS":"btn-sm","BTN_CLASS_SUBSCRIBE":"btn-sm","BTN_ORDER_CLASS":"btn-sm btn-wide btn-transparent-border","ONE_CLICK_BUY":false,"SHOW_COUNTER":true,"CATALOG_IBLOCK_ID":"<?= $arItem['IBLOCK_ID'] ?>","ITEM_ID":"<?= $arItem['ID'] ?>"}'>
-                        <div class="buy_block btn-actions__inner" id="bx_basket_div_<?= $arItem['ID'] ?>">
-                            <div class="buttons">
-                                <div class="line-block line-block--12-vertical line-block--align-normal flexbox--direction-column">
-                                    <div class="line-block__item">
-                                        <? if ($arItem['CATALOG_QUANTITY'] > 0): ?>
-                                            <!-- Кнопка "В корзину" -->
-                                            <span class="item-action item-action--basket">
-                                                <span class="btn btn-default btn-sm btn-wide to_cart animate-load js-item-action has-ripple" 
-                                                      data-action="basket" 
-                                                      data-id="<?= $arItem['ID'] ?>" 
-                                                      data-ratio="1" 
-                                                      data-float_ratio="1" 
-                                                      data-quantity="<?= $arItem['VEHICLE_COUNT'] ?: 1 ?>" 
-                                                      data-max="<?= $arItem['CATALOG_QUANTITY'] ?>" 
-                                                      data-bakset_div="bx_basket_div_<?= $arItem['ID'] ?>" 
-                                                      data-props="" 
-                                                      data-add_props="N" 
-                                                      data-part_props="N" 
-                                                      data-empty_props="Y" 
-                                                      data-offers="" 
-                                                      title="В корзину" 
-                                                      data-title="В корзину" 
-                                                      data-title_added="В корзине">В корзину</span>
-                                            </span>
-                                            
-                                            <!-- Счетчик количества (показывается когда товар в корзине) -->
-                                            <div class="btn btn-default in_cart btn-sm has-ripple ts-tariff">
-<span>Укажите кол-во ТС</span>
-                                                <div class="counter js-ajax">
-                                                    <span class="counter__action counter__action--minus" data-min="1">-</span>
-                                                    <div class="counter__count-wrapper">
-                                                        <input type="text" value="<?= $arItem['VEHICLE_COUNT'] ?: 1 ?>" class="counter__count" maxlength="255">
-                                                    </div>
-                                                    <span class="counter__action counter__action--plus" data-max="<?= $arItem['CATALOG_QUANTITY'] ?>">+</span>
-                                                </div>
-                                            </div>
-                                        <? else: ?>
-                                            <!-- Кнопка "Оставить заявку" -->
-                                            <span class="item-action item-action--basket">
-                                                <a href="javascript:void(0);" 
-                                                   class="btn btn-default btn-sm btn-wide animate-load has-ripple" 
-                                                   data-event="jqm" 
-                                                   data-param-id="4">Оставить заявку</a>
-                                            </span>
-                                        <? endif; ?>
-                                    </div>
-                                </div>
-                            </div>
+                <!-- Скрытые данные для корзины -->
+                <div style="display: none;" 
+                     data-item='<?= htmlspecialchars(json_encode([
+                         "ID" => $arItem['ID'],
+                         "IBLOCK_ID" => $arItem['IBLOCK_ID'],
+                         "PRODUCT_ID" => $arItem['ID'],
+                         "QUANTITY" => $arItem['VEHICLE_COUNT'] ?: 1,
+                         "PRICE" => $arItem['PRICE'],
+                         "NAME" => $arItem['NAME'],
+                         "CURRENCY" => "RUB",
+                         "MEASURE_RATIO" => "1",
+                         "AVAILABLE_QUANTITY" => $arItem['CATALOG_QUANTITY'],
+                         "CHECK_MAX_QUANTITY" => "Y"
+                     ]), ENT_QUOTES) ?>'></div>
+
+                <!-- Изображение -->
+                <div class="tariff-card__image-wrapper">
+                    <?php if ($arItem['PREVIEW_PIC']): ?>
+                        <img src="<?= $arItem['PREVIEW_PIC'] ?>" 
+                             alt="<?= htmlspecialchars($arItem['NAME']) ?>" 
+                             class="tariff-card__image">
+                    <?php else: ?>
+                        <div class="tariff-card__image-placeholder">
+                            <svg class="tariff-card__icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                            </svg>
                         </div>
+                    <?php endif; ?>
+                    
+                    <!-- Бейдж -->
+                    <?php if ($arItem['CONNECTION_TYPE']): ?>
+                        <div class="tariff-card__badge">
+                            <?= htmlspecialchars($arItem['CONNECTION_TYPE']) ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Основная информация -->
+                <div class="tariff-card__content">
+                    <!-- Заголовок -->
+                    <h3 class="tariff-card__title">
+                        <a href="<?= $arItem['DETAIL_PAGE_URL'] ?>" class="tariff-card__title-link">
+                            <?= htmlspecialchars($arItem['NAME']) ?>
+                        </a>
+                    </h3>
+
+                    <!-- Цена -->
+                    <div class="tariff-card__price-block">
+                        <div class="tariff-card__price">
+                            <?php if ($arItem['PRICE'] > 0): ?>
+                                <span class="tariff-card__price-value"><?= number_format($arItem['PRICE'], 0, '.', ' ') ?></span>
+                                <span class="tariff-card__price-currency">₽</span>
+                            <?php else: ?>
+                                <span class="tariff-card__price-custom">По договорённости</span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="tariff-card__price-unit">за транспортное средство</div>
+                    </div>
+
+                    <!-- Краткое описание -->
+                    <?php if ($arItem['PREVIEW_TEXT']): ?>
+                        <p class="tariff-card__description">
+                            <?= htmlspecialchars($arItem['PREVIEW_TEXT']) ?>
+                        </p>
+                    <?php endif; ?>
+
+                    <!-- Ключевые особенности -->
+                    <div class="tariff-card__features">
+                        <?php if ($arItem['HAS_EQUIPMENT']): ?>
+                            <div class="tariff-card__feature tariff-card__feature--positive">
+                                <span class="tariff-card__feature-icon">✓</span>
+                                <span>Оборудование включено</span>
+                            </div>
+                        <?php endif; ?>
+                        
+                        <?php if ($arItem['HAS_INSTALLATION']): ?>
+                            <div class="tariff-card__feature tariff-card__feature--positive">
+                                <span class="tariff-card__feature-icon">✓</span>
+                                <span>Установка и настройка</span>
+                            </div>
+                        <?php endif; ?>
+                        
+                        <?php if ($arItem['HAS_CAN']): ?>
+                            <div class="tariff-card__feature tariff-card__feature--positive">
+                                <span class="tariff-card__feature-icon">✓</span>
+                                <span>Поддержка CAN-шины</span>
+                            </div>
+                        <?php endif; ?>
+                        
+                        <?php if ($arItem['HAS_ENGINE_BLOCK']): ?>
+                            <div class="tariff-card__feature tariff-card__feature--highlight">
+                                <span class="tariff-card__feature-icon">🔒</span>
+                                <span>Блокировка двигателя</span>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
-            </div>
 
-            <!-- Ссылка "Подробнее" -->
-            <div class="line-block line-block--8 line-block--8-vertical flexbox--wrap flexbox--justify-center" style="margin-top: 15px;">
-                <div class="line-block__item flex-1">
-                    <a href="<?= $arItem['DETAIL_PAGE_URL'] ?>" class="btn btn-default btn-sm btn-wide btn-transparent-border">Подробнее</a>
+                <!-- Блок покупки в стиле Aspro -->
+                <div class="tariff-card__actions">
+                    <div class="buy_block" id="bx_basket_div_<?= $arItem['ID'] ?>">
+                        <?php if ($arItem['CATALOG_QUANTITY'] > 0): ?>
+                            <!-- Кнопка "В корзину" -->
+                            <span class="item-action item-action--basket">
+                                <span class="btn btn-primary btn-wide js-item-action" 
+                                      data-action="basket" 
+                                      data-id="<?= $arItem['ID'] ?>" 
+                                      data-ratio="1" 
+                                      data-float_ratio="1" 
+                                      data-quantity="<?= $arItem['VEHICLE_COUNT'] ?: 1 ?>" 
+                                      data-max="<?= $arItem['CATALOG_QUANTITY'] ?>" 
+                                      data-bakset_div="bx_basket_div_<?= $arItem['ID'] ?>" 
+                                      data-props="" 
+                                      data-add_props="N" 
+                                      data-part_props="N" 
+                                      data-empty_props="Y" 
+                                      data-offers="" 
+                                      title="В корзину" 
+                                      data-title="В корзину" 
+                                      data-title_added="В корзине">В корзину</span>
+                            </span>
+                            
+                            <!-- Счетчик количества (показывается когда товар в корзине) -->
+                            <div class="btn btn-secondary in_cart" style="display: none;">
+                                <span>В корзине</span>
+                                <div class="counter">
+                                    <span class="counter__btn counter__btn--minus" data-min="1">−</span>
+                                    <input type="text" 
+                                           value="<?= $arItem['VEHICLE_COUNT'] ?: 1 ?>" 
+                                           class="counter__input" 
+                                           maxlength="255"
+                                           min="1" 
+                                           max="<?= $arItem['CATALOG_QUANTITY'] ?>">
+                                    <span class="counter__btn counter__btn--plus" data-max="<?= $arItem['CATALOG_QUANTITY'] ?>">+</span>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <!-- Кнопка "Оставить заявку" -->
+                            <a href="javascript:void(0);" 
+                               class="btn btn-outline btn-wide" 
+                               data-event="jqm" 
+                               data-param-id="4">Оставить заявку</a>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Кнопка "Подробнее" -->
+                    <a href="<?= $arItem['DETAIL_PAGE_URL'] ?>" class="btn btn-ghost btn-wide">
+                        <span>Подробнее</span>
+                        <span class="btn__arrow">→</span>
+                    </a>
                 </div>
             </div>
-        </div>
+        <?php endforeach; ?>
     </div>
-<? endforeach; ?>
+
+    <!-- Пустое состояние -->
+    <?php if (empty($arResult['ITEMS'])): ?>
+        <div class="tariffs-empty">
+            <div class="tariffs-empty__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+            </div>
+            <h3 class="tariffs-empty__title">Тарифы временно недоступны</h3>
+            <p class="tariffs-empty__description">
+                В данный момент нет доступных тарифов. Пожалуйста, обратитесь к менеджеру для получения информации.
+            </p>
+            <a href="tel:+7-800-000-00-00" class="btn btn-primary">
+                <span>Связаться с нами</span>
+            </a>
+        </div>
+    <?php endif; ?>
 </div>
-
-<style>
-.tariffs-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 30px;
-    margin: 40px auto;
-    max-width: 1200px;
-    padding: 0 20px;
-}
-
-.tariff-card {
-    border: 1px solid #e5e5e5;
-    border-radius: 8px;
-    padding: 25px;
-    background: #fff;
-    transition: all 0.3s ease;
-    position: relative;
-    overflow: hidden;
-}
-
-.tariff-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, #18bb44, #118530ff);
-    transform: scaleX(0);
-    transition: transform 0.3s ease;
-}
-
-.tariff-card:hover {
-    box-shadow: 0 8px 25px rgba(0,123,255,0.15);
-    transform: translateY(-2px);
-}
-
-.tariff-card:hover::before {
-    transform: scaleX(1);
-}
-
-.tariff-card__img {
-    width: 100%;
-    max-height: 200px;
-    object-fit: cover;
-    border-radius: 4px;
-    margin-bottom: 15px;
-}
-
-.tariff-card__title { 
-    font-size: 24px; 
-    margin: 0 0 10px;
-    color: #333;
-    font-weight: 600;
-}
-
-.tariff-card__price { 
-    font-size: 26px; 
-    font-weight: 700; 
-    color: #18bb44; 
-    margin-bottom: 15px; 
-}
-
-.tariff-card__text { 
-    font-size: 15px; 
-    line-height: 1.5; 
-    margin-bottom: 20px;
-    color: #666;
-}
-
-.tariff-detail__props {
-    margin-bottom: 20px;
-    font-size: 14px;
-}
-
-.tariff-detail__props p {
-    margin: 8px 0;
-    line-height: 1.4;
-}
-
-.tariff-detail__props strong {
-    color: #333;
-}
-
-/* Блок покупки в стиле Aspro */
-.catalog-block__info-bottom {
-    margin-top: 20px;
-    border-top: 1px solid #eee;
-    padding-top: 20px;
-}
-
-.catalog-wide-button {
-    min-width: 0;
-}
-
-/* Состояния кнопок - как в стандартном Aspro */
-.item-action--basket.active .to_cart {
-    display: none;
-}
-
-.item-action--basket.active + .in_cart {
-    display: flex !important;
-}
-
-.item-action--basket:not(.active) + .in_cart {
-    display: none !important;
-}
-
-/* Адаптивность */
-@media (max-width: 768px) {
-    .tariffs-list { 
-        grid-template-columns: 1fr;
-        padding: 0 10px;
-        gap: 20px;
-    }
-    
-    .tariff-card {
-        padding: 20px;
-    }
-    
-    .tariff-card__title {
-        font-size: 20px;
-    }
-    
-    .tariff-card__price {
-        font-size: 22px;
-    }
-}
-
-@media (max-width: 480px) {
-    .tariffs-list {
-        padding: 0 5px;
-    }
-    
-    .tariff-card {
-        padding: 15px;
-    }
-    
-    .tariff-card__title {
-        font-size: 18px;
-    }
-    
-    .tariff-card__price {
-        font-size: 20px;
-    }
-    
-    .tariff-detail__props {
-        font-size: 13px;
-    }
-}
-</style>

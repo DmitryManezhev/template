@@ -1,7 +1,13 @@
 <?php
-use Bitrix\Main\Web\Json,
-    Bitrix\Main\SystemException,
-    Bitrix\Main\Loader;
+/**
+ * AJAX ОБРАБОТЧИК ДЛЯ ТАРИФОВ
+ * ===========================
+ * Простая интеграция с корзиной Aspro
+ */
+
+use Bitrix\Main\Web\Json;
+use Bitrix\Main\SystemException;
+use Bitrix\Main\Loader;
 
 // Отключаем статистику и права
 define('NO_KEEP_STATISTIC', true);
@@ -37,12 +43,12 @@ try {
     
     // Проверяем сессию
     if (!check_bitrix_sessid()) {
-        throw new SystemException('Invalid bitrix sessid');
+        throw new SystemException('Недействительный токен сессии');
     }
     
     // Проверяем параметры
     if ($action !== 'basket' || $productId <= 0) {
-        throw new SystemException('Invalid items');
+        throw new SystemException('Неверные параметры запроса');
     }
     
     // Подключаем модули
@@ -61,10 +67,10 @@ try {
     // Проверяем товар
     $arElement = CIBlockElement::GetByID($productId)->Fetch();
     if (!$arElement || $arElement['ACTIVE'] !== 'Y') {
-        throw new SystemException('Товар не найден');
+        throw new SystemException('Товар не найден или неактивен');
     }
     
-    // Подключаем решение и TSolution классы если доступны
+    // Подключаем решение TSolution если доступно
     $bUseTSolution = false;
     if (file_exists($_SERVER['DOCUMENT_ROOT'] . SITE_TEMPLATE_PATH . '/vendor/php/solution.php')) {
         include_once($_SERVER['DOCUMENT_ROOT'] . SITE_TEMPLATE_PATH . '/vendor/php/solution.php');
@@ -190,7 +196,7 @@ try {
     $arResult['error'] = $e->getMessage();
 } catch (Exception $e) {
     $arResult['success'] = false;
-    $arResult['error'] = $e->getMessage();
+    $arResult['error'] = 'Произошла ошибка: ' . $e->getMessage();
 }
 
 // Выводим JSON в том же формате что и стандартный item.php

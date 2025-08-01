@@ -1,376 +1,1041 @@
-/* Стили для компонента тарифов мониторинга */
+/* ================================
+   СТИЛИ КОМПОНЕНТА ТАРИФОВ
+   ================================ */
 
-/* ===== ОБЩИЕ СТИЛИ ===== */
-.tariffs-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 30px;
-    margin: 40px auto;
-    max-width: 1200px;
-    padding: 0 20px;
+/* CSS переменные */
+:root {
+  /* Основные цвета */
+  --primary-color: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: #dbeafe;
+  --secondary-color: #10b981;
+  --secondary-hover: #059669;
+  --accent-color: #f59e0b;
+  
+  /* Статусные цвета */
+  --success-color: #10b981;
+  --success-light: #d1fae5;
+  --error-color: #ef4444;
+  --warning-color: #f59e0b;
+  --warning-light: #fef3c7;
+  
+  /* Нейтральные цвета */
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-800: #1f2937;
+  --gray-900: #111827;
+  
+  /* Текстовые цвета */
+  --text-primary: var(--gray-900);
+  --text-secondary: var(--gray-600);
+  --text-muted: var(--gray-500);
+  --text-white: #ffffff;
+  
+  /* Фоны */
+  --bg-white: #ffffff;
+  --bg-gray: var(--gray-50);
+  --bg-light: var(--gray-100);
+  
+  /* Тени */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  
+  /* Радиусы */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  
+  /* Переходы */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.3s ease;
+  
+  /* Шрифт */
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
+/* ================================
+   КНОПКИ
+   ================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:focus {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--primary-color);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-large {
+  padding: 1rem 2rem;
+  font-size: 1rem;
+}
+
+.btn-wide {
+  width: 100%;
+}
+
+/* Стили кнопок */
+.btn-primary {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+  color: var(--text-white);
+  text-decoration: none;
+}
+
+.btn-secondary {
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+  border-color: var(--secondary-color);
+}
+
+.btn-secondary:hover {
+  background-color: var(--secondary-hover);
+  border-color: var(--secondary-hover);
+  color: var(--text-white);
+  text-decoration: none;
+}
+
+.btn-outline {
+  background-color: transparent;
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-outline:hover {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  text-decoration: none;
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+}
+
+.btn-ghost:hover {
+  background-color: var(--gray-100);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.btn__arrow {
+  font-size: 1.2em;
+  transition: transform var(--transition-fast);
+}
+
+.btn:hover .btn__arrow {
+  transform: translateX(2px);
+}
+
+/* ================================
+   СПИСОК ТАРИФОВ
+   ================================ */
+
+.tariffs-catalog {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+/* Заголовок */
+.tariffs-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.tariffs-header__title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 1rem 0;
+  line-height: 1.2;
+}
+
+.tariffs-header__description {
+  font-size: 1.125rem;
+  color: var(--text-secondary);
+  max-width: 600px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* Сетка тарифов */
+.tariffs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+
+/* Карточка тарифа */
 .tariff-card {
-    border: 1px solid #e5e5e5;
-    border-radius: 12px;
-    padding: 25px;
-    background: #fff;
-    transition: all 0.3s ease;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  background-color: var(--bg-white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  padding: 1.5rem;
+  transition: all var(--transition-normal);
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .tariff-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, #007bff, #0056b3);
-    transform: scaleX(0);
-    transition: transform 0.3s ease;
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+  transform: scaleX(0);
+  transition: transform var(--transition-normal);
 }
 
 .tariff-card:hover {
-    box-shadow: 0 8px 32px rgba(0,123,255,0.15);
-    transform: translateY(-3px);
+  border-color: var(--primary-color);
+  box-shadow: var(--shadow-xl);
+  transform: translateY(-2px);
 }
 
 .tariff-card:hover::before {
-    transform: scaleX(1);
+  transform: scaleX(1);
 }
 
-.tariff-card__img {
-    width: 100%;
-    max-height: 200px;
-    object-fit: cover;
-    border-radius: 8px;
-    margin-bottom: 15px;
+/* Изображение тарифа */
+.tariff-card__image-wrapper {
+  position: relative;
+  margin-bottom: 1.5rem;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  background-color: var(--gray-100);
 }
 
-.tariff-card__title { 
-    font-size: 24px; 
-    margin: 0 0 10px;
-    color: #333;
-    font-weight: 600;
-    line-height: 1.3;
+.tariff-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-normal);
 }
 
-.tariff-card__price { 
-    font-size: 28px; 
-    font-weight: 700; 
-    color: #007bff;
-    margin-bottom: 15px;
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
+.tariff-card:hover .tariff-card__image {
+  transform: scale(1.05);
 }
 
-.tariff-card__text { 
-    font-size: 15px; 
-    line-height: 1.6; 
-    margin-bottom: 20px;
-    color: #666;
+.tariff-card__image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--primary-light), var(--secondary-color));
 }
 
-.tariff-detail__props {
-    margin-bottom: 20px;
-    font-size: 14px;
-    background: #f8f9fa;
-    padding: 15px;
-    border-radius: 8px;
+.tariff-card__icon {
+  width: 3rem;
+  height: 3rem;
+  color: var(--primary-color);
 }
 
-.tariff-detail__props p {
-    margin: 8px 0;
-    line-height: 1.4;
+.tariff-card__badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
-.tariff-detail__props strong {
-    color: #333;
-    font-weight: 600;
+/* Контент карточки */
+.tariff-card__content {
+  margin-bottom: 1.5rem;
 }
 
-/* ===== ДЕТАЛЬНАЯ СТРАНИЦА ===== */
+.tariff-card__title {
+  margin: 0 0 1rem 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tariff-card__title-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.tariff-card__title-link:hover {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+/* Цена */
+.tariff-card__price-block {
+  margin-bottom: 1rem;
+}
+
+.tariff-card__price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.tariff-card__price-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+.tariff-card__price-currency {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.tariff-card__price-custom {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--accent-color);
+}
+
+.tariff-card__price-unit {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.tariff-card__description {
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0 0 1rem 0;
+}
+
+/* Особенности */
+.tariff-card__features {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tariff-card__feature {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+}
+
+.tariff-card__feature--positive {
+  color: var(--success-color);
+  background-color: var(--success-light);
+}
+
+.tariff-card__feature--highlight {
+  color: var(--accent-color);
+  background-color: var(--warning-light);
+  font-weight: 500;
+}
+
+.tariff-card__feature-icon {
+  flex-shrink: 0;
+}
+
+/* Действия */
+.tariff-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Пустое состояние */
+.tariffs-empty {
+  text-align: center;
+  padding: 4rem 2rem;
+  background-color: var(--bg-light);
+  border-radius: var(--radius-xl);
+}
+
+.tariffs-empty__icon {
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1.5rem;
+  color: var(--text-muted);
+}
+
+.tariffs-empty__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.tariffs-empty__title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 1rem 0;
+}
+
+.tariffs-empty__description {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  margin: 0 0 2rem 0;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ================================
+   ДЕТАЛЬНАЯ СТРАНИЦА
+   ================================ */
+
 .tariff-detail {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 30px 20px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
 }
 
+/* Навигация */
 .tariff-detail__nav {
-    margin-bottom: 30px;
+  margin-bottom: 2rem;
 }
 
-.btn--back {
-    font-size: 14px;
-    padding: 10px 20px;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    border: 2px solid #007bff;
-    color: #007bff;
-    border-radius: 6px;
-    transition: all 0.2s;
+.tariff-detail__back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
 }
 
-.btn--back:hover {
-    background: #007bff;
-    color: white;
-    text-decoration: none;
+.tariff-detail__back-link:hover {
+  background-color: var(--gray-100);
+  color: var(--text-primary);
+  text-decoration: none;
 }
 
-.tariff-detail__content {
-    display: grid;
-    gap: 40px;
+.tariff-detail__back-icon {
+  font-size: 1.2rem;
 }
 
+/* Заголовок */
 .tariff-detail__title {
-    font-size: 42px;
-    margin: 0 0 30px;
-    color: #333;
-    line-height: 1.2;
-    font-weight: 700;
-    text-align: center;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 1rem 0;
+  line-height: 1.2;
 }
 
-.tariff-detail__main {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 40px;
-    align-items: start;
+.tariff-detail__connection-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--primary-light);
+  color: var(--primary-color);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
 }
 
-.tariff-detail__image-block {
-    position: relative;
-}
-
-.tariff-detail__image {
-    width: 100%;
-    max-height: 400px;
-    object-fit: cover;
-    border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-}
-
-.tariff-detail__info {
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
-}
-
-.tariff-detail__price-block {
-    text-align: center;
-    background: linear-gradient(135deg, #007bff, #0056b3);
-    color: white;
-    padding: 30px;
-    border-radius: 16px;
-    position: relative;
-    overflow: hidden;
-}
-
-.tariff-detail__price-block::before {
-    content: "";
-    position: absolute;
-    top: -50%;
-    right: -50%;
-    width: 100%;
-    height: 200%;
-    background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
-    transform: rotate(45deg);
-    animation: shine 3s infinite;
-}
-
-@keyframes shine {
-    0% { transform: translateX(-100%) rotate(45deg); }
-    100% { transform: translateX(200%) rotate(45deg); }
-}
-
-.tariff-detail__price {
-    font-size: 48px;
-    font-weight: 800;
-    margin-bottom: 8px;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
-}
-
-.tariff-detail__price-unit {
-    font-size: 16px;
-    font-weight: 400;
-    opacity: 0.9;
+.tariff-detail__connection-icon {
+  font-size: 1rem;
 }
 
 .tariff-detail__description {
-    font-size: 16px;
-    line-height: 1.7;
-    color: #666;
-    text-align: center;
+  font-size: 1.125rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0 0 2rem 0;
 }
 
-/* ===== БЛОК ПОКУПКИ ===== */
-.tariff-buy-section {
-    background: linear-gradient(135deg, #28a745, #20a039);
-    color: white;
-    border-radius: 16px;
-    padding: 30px;
-    margin-top: 20px;
-    box-shadow: 0 12px 48px rgba(40,167,69,0.2);
+/* Основная сетка */
+.tariff-detail__grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 3rem;
+  margin-bottom: 3rem;
 }
 
-.quantity-selection {
-    background: rgba(255,255,255,0.1);
-    border-radius: 12px;
-    padding: 25px;
-    margin-bottom: 25px;
-    backdrop-filter: blur(10px);
+/* Левая колонка */
+.tariff-detail__left {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
 }
 
-.quantity-label {
-    display: block;
-    margin-bottom: 15px;
-    font-size: 18px;
-    font-weight: 500;
-    color: white;
-    text-align: center;
+.tariff-detail__image-block {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  aspect-ratio: 16/10;
+  background-color: var(--gray-100);
 }
 
-.quantity-controls {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-    margin-bottom: 20px;
+.tariff-detail__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.quantity-btn {
-    width: 50px;
-    height: 50px;
-    border: 2px solid white;
-    background: transparent;
-    color: white;
-    cursor: pointer;
-    border-radius: 10px;
-    font-size: 24px;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s ease;
-    user-select: none;
+.tariff-detail__image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--primary-light), var(--secondary-color));
 }
 
-.quantity-btn:hover {
-    background: white;
-    color: #28a745;
-    transform: scale(1.05);
+.tariff-detail__image-placeholder svg {
+  width: 4rem;
+  height: 4rem;
+  color: var(--primary-color);
 }
 
-.quantity-btn:active {
-    transform: scale(0.95);
+/* Карточка с особенностями */
+.tariff-detail__features-card {
+  background-color: var(--bg-white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  padding: 2rem;
+  box-shadow: var(--shadow-sm);
 }
 
-.quantity-field {
-    width: 100px;
-    height: 50px;
-    text-align: center;
-    border: 2px solid white;
-    padding: 10px;
-    border-radius: 10px;
-    font-size: 20px;
-    font-weight: 600;
-    background: white;
-    color: #333;
-    outline: none;
+.tariff-detail__features-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 1.5rem 0;
 }
 
-.quantity-info {
-    text-align: center;
+.tariff-detail__features-grid {
+  display: grid;
+  gap: 1rem;
 }
 
-.total-price {
-    font-size: 20px;
-    font-weight: 600;
-    color: white;
+/* Элемент особенности */
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  transition: all var(--transition-fast);
 }
 
-.total-amount {
-    font-size: 24px;
-    font-weight: 800;
+.feature-item--included {
+  background-color: var(--success-light);
+  border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
-.purchase-actions {
-    text-align: center;
+.feature-item--not-included {
+  background-color: var(--gray-100);
+  border: 1px solid var(--gray-300);
 }
 
-.btn--purchase {
-    font-size: 20px;
-    padding: 18px 40px;
-    border-radius: 12px;
-    font-weight: 600;
-    margin-bottom: 25px;
-    background: white;
-    color: #28a745;
-    border: 2px solid white;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    transition: all 0.3s ease;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
+.feature-item__icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+  font-size: 1.25rem;
 }
 
-.btn--purchase:hover {
-    background: #f8f9fa;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-    text-decoration: none;
-    color: #1e7e34;
+.feature-item--included .feature-item__icon {
+  background-color: var(--success-color);
+  color: var(--text-white);
 }
 
-.purchase-benefits {
-    display: flex;
-    justify-content: center;
-    gap: 30px;
-    flex-wrap: wrap;
+.feature-item--not-included .feature-item__icon {
+  background-color: var(--gray-400);
+  color: var(--text-white);
+}
+
+.feature-item__content {
+  flex: 1;
+}
+
+.feature-item__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.feature-item__description {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+/* Правая колонка - блок покупки */
+.tariff-detail__right {
+  position: sticky;
+  top: 2rem;
+  height: fit-content;
+}
+
+.purchase-card {
+  background-color: var(--bg-white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  padding: 2rem;
+  box-shadow: var(--shadow-lg);
+}
+
+/* Цена в блоке покупки */
+.purchase-card__price-block {
+  text-align: center;
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  border-radius: var(--radius-lg);
+  color: var(--text-white);
+}
+
+.purchase-card__price {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.purchase-card__price-value {
+  font-size: 3rem;
+  font-weight: 800;
+}
+
+.purchase-card__price-currency {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.purchase-card__price-custom {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--accent-color);
+}
+
+.purchase-card__price-unit {
+  font-size: 1rem;
+  opacity: 0.9;
+}
+
+/* Выбор количества */
+.purchase-card__quantity {
+  margin-bottom: 2rem;
+}
+
+.purchase-card__quantity-label {
+  display: block;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+
+.quantity-selector {
+  display: flex;
+  align-items: center;
+  border: 2px solid var(--gray-300);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.quantity-selector__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  background-color: var(--gray-100);
+  border: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.quantity-selector__btn:hover {
+  background-color: var(--gray-200);
+}
+
+.quantity-selector__input {
+  flex: 1;
+  height: 3rem;
+  text-align: center;
+  border: none;
+  background-color: var(--bg-white);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.quantity-selector__input:focus {
+  outline: none;
+}
+
+.purchase-card__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background-color: var(--gray-100);
+  border-radius: var(--radius-md);
+}
+
+.purchase-card__total-label {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.purchase-card__total-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+/* Действия */
+.purchase-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+/* Преимущества */
+.purchase-card__benefits {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .benefit-item {
-    font-size: 14px;
-    color: rgba(255,255,255,0.9);
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
 }
 
-/* ===== ХАРАКТЕРИСТИКИ ===== */
-.tariff-detail__characteristics,
-.tariff-detail__costs,
-.tariff-detail__package,
-.tariff-detail__description-full {
-    background: #fff;
-    border: 1px solid #e9ecef;
-    border-radius: 12px;
-    padding: 30px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+.benefit-item__icon {
+  color: var(--success-color);
+  flex-shrink: 0;
 }
 
-.tariff-detail__characteristics h3,
-.tariff-detail__costs h3,
-.tariff-detail__package h3,
-.tariff-detail__description-full h3 {
-    margin: 0 0 25px;
-    color: #333;
-    font-size: 24px;
-    font-weight: 600;
-    border-bottom: 3px solid #007bff;
-    padding-bottom: 12px;
+/* Дополнительные секции */
+.tariff-detail__sections {
+  display: grid;
+  gap: 2rem;
 }
 
-.characteristics-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-
+.info-section {
+  background-color: var(--bg-white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  padding: 2rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.info-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 1.5rem 0;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--primary-color);
+}
+
+.info-section__icon {
+  font-size: 1.5rem;
+}
+
+.info-section__content {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.info-section__content h3 {
+  color: var(--text-primary);
+  margin: 1.5rem 0 1rem 0;
+}
+
+.info-section__content p {
+  margin: 0 0 1rem 0;
+}
+
+.info-section__content ul {
+  margin: 0 0 1rem 0;
+  padding-left: 1.5rem;
+}
+
+.info-section__content li {
+  margin-bottom: 0.5rem;
+}
+
+/* Детализация цен */
+.price-breakdown {
+  display: grid;
+  gap: 1rem;
+}
+
+.price-breakdown__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background-color: var(--gray-100);
+  border-radius: var(--radius-md);
+}
+
+.price-breakdown__label {
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
+
+.price-breakdown__value {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Счетчики корзины */
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.counter__btn, .counter__btn--minus, .counter__btn--plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background-color: var(--gray-200);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.counter__btn:hover, .counter__btn--minus:hover, .counter__btn--plus:hover {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+}
+
+.counter__input {
+  width: 4rem;
+  height: 2rem;
+  text-align: center;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.counter__input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+/* Состояния корзины */
+.in_cart {
+  display: none !important;
+}
+
+.item-action--basket.active .js-item-action {
+  display: none;
+}
+
+.item-action--basket.active + .in_cart {
+  display: flex !important;
+}
+
+/* Ошибка 404 */
+.tariff-not-found {
+  text-align: center;
+  padding: 4rem 2rem;
+  background-color: var(--bg-light);
+  border-radius: var(--radius-xl);
+  max-width: 600px;
+  margin: 2rem auto;
+}
+
+.tariff-not-found h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 1rem 0;
+}
+
+.tariff-not-found p {
+  font-size: 1.125rem;
+  color: var(--text-secondary);
+  margin: 0 0 2rem 0;
+}
+
+/* ================================
+   АДАПТИВНОСТЬ
+   ================================ */
+
+@media (max-width: 1024px) {
+  .tariff-detail__grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  
+  .tariff-detail__right {
+    position: static;
+  }
+  
+  .tariffs-grid {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .tariffs-catalog,
+  .tariff-detail {
+    padding: 1rem 0.75rem;
+  }
+  
+  .tariffs-header__title,
+  .tariff-detail__title {
+    font-size: 2rem;
+  }
+  
+  .tariffs-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .tariff-card {
+    padding: 1.25rem;
+  }
+  
+  .tariff-card__price-value {
+    font-size: 1.75rem;
+  }
+  
+  .purchase-card__price-value {
+    font-size: 2.5rem;
+  }
+  
+  .info-section {
+    padding: 1.5rem;
+  }
+  
+  .tariff-detail__features-card {
+    padding: 1.5rem;
+  }
+  
+  .purchase-card {
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .tariffs-catalog,
+  .tariff-detail {
+    padding: 0.75rem 0.5rem;
+  }
+  
+  .tariffs-header__title,
+  .tariff-detail__title {
+    font-size: 1.75rem;
+  }
+  
+  .tariff-card {
+    padding: 1rem;
+  }
+  
+  .tariff-card__actions {
+    gap: 0.5rem;
+  }
+  
+  .btn {
+    padding: 0.625rem 1.25rem;
+    font-size: 0.8125rem;
+  }
+  
+  .btn-large {
+    padding: 0.875rem 1.5rem;
+    font-size: 0.9375rem;
+  }
+  
+  .purchase-card__actions {
+    gap: 0.75rem;
+  }
+  
+  .feature-item {
+    padding: 0.75rem;
+  }
+  
+  .feature-item__icon {
+    width: 2rem;
+    height: 2rem;
+  }
+}

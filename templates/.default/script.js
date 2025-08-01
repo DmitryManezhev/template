@@ -1,4 +1,9 @@
-/* Интеграция тарифов с системой Aspro LiteShop */
+/**
+ * ИНТЕГРАЦИЯ ТАРИФОВ С ASPRO LITESHOP
+ * ===================================
+ * Простая и надежная интеграция с системой корзины
+ */
+
 (function() {
     'use strict';
     
@@ -26,7 +31,7 @@
         check();
     }
     
-    // Переопределяем requestUrl для тарифов
+    // Настройка интеграции тарифов
     function setupTariffIntegration() {
         if (typeof JItemActionBasket === 'undefined') {
             console.warn('JItemActionBasket not found');
@@ -41,11 +46,11 @@
         // Сохраняем оригинальный requestUrl
         const originalRequestUrl = JItemActionBasket.prototype.requestUrl;
         
-        // Переопределяем requestUrl
+        // Переопределяем requestUrl для тарифов
         Object.defineProperty(JItemActionBasket.prototype, 'requestUrl', {
             get: function() {
                 // Проверяем, это тариф?
-                const tariffContainer = this.node.closest('.tariff-card, .tariff-detail');
+                const tariffContainer = this.node.closest('.tariff-card, .tariff-detail, .purchase-card');
                 if (tariffContainer) {
                     return '/local/components/monitoring/tariffs.simple/ajax.php';
                 }
@@ -69,7 +74,8 @@
     function initTariffButtons() {
         const tariffButtons = document.querySelectorAll(
             '.tariff-card .js-item-action[data-action="basket"], ' +
-            '.tariff-detail .js-item-action[data-action="basket"]'
+            '.tariff-detail .js-item-action[data-action="basket"], ' +
+            '.purchase-card .js-item-action[data-action="basket"]'
         );
         
         tariffButtons.forEach(function(button) {
@@ -97,6 +103,24 @@
         }
     }
     
+    // Обработка изменения количества в детальной странице
+    function handleQuantityChange() {
+        const quantityFields = document.querySelectorAll('.purchase-card [data-entity="basket-item-quantity-field"]');
+        
+        quantityFields.forEach(function(field) {
+            if (field._tariffHandlerAttached) return;
+            
+            field.addEventListener('change', function() {
+                const basketBtn = document.querySelector('.purchase-card [data-action="basket"]');
+                if (basketBtn) {
+                    basketBtn.setAttribute('data-quantity', this.value);
+                }
+            });
+            
+            field._tariffHandlerAttached = true;
+        });
+    }
+    
     // Основная инициализация
     function init() {
         if (initialized) {
@@ -111,6 +135,9 @@
         
         // Инициализируем кнопки тарифов
         const buttonCount = initTariffButtons();
+        
+        // Обрабатываем поля количества
+        handleQuantityChange();
         
         // Обновляем состояния
         setTimeout(updateItemStates, 200);
@@ -128,36 +155,16 @@
         }, 100);
     }
     
-    // Обработчик изменения количества в детальной странице
-    function handleQuantityChange() {
-        const quantityFields = document.querySelectorAll('.tariff-detail [data-entity="basket-item-quantity-field"]');
-        
-        quantityFields.forEach(function(field) {
-            if (field._tariffHandlerAttached) return;
-            
-            field.addEventListener('change', function() {
-                const basketBtn = document.querySelector('.tariff-detail [data-action="basket"]');
-                if (basketBtn) {
-                    basketBtn.setAttribute('data-quantity', this.value);
-                }
-            });
-            
-            field._tariffHandlerAttached = true;
-        });
-    }
-    
     // Запуск при загрузке страницы
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function() {
             waitForAspro(function() {
                 init();
-                handleQuantityChange();
             });
         });
     } else {
         waitForAspro(function() {
             init();
-            handleQuantityChange();
         });
     }
     
@@ -185,7 +192,7 @@
     // Fallback для случаев когда BX не загружен
     document.addEventListener('click', function(e) {
         if (e.target.matches('.js-item-action[data-action="basket"]') && 
-            e.target.closest('.tariff-card, .tariff-detail')) {
+            e.target.closest('.tariff-card, .tariff-detail, .purchase-card')) {
             
             // Переинициализируем через некоторое время после клика
             setTimeout(function() {

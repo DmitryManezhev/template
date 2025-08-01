@@ -5,37 +5,83 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Data\Cache;
 use Bitrix\Catalog\PriceTable;
 use Bitrix\Main\SystemException;
+use Bitrix\Main\LoaderException;
+use Bitrix\Main\ArgumentException;
 
 class MonitoringTariffsSimple extends CBitrixComponent
 {
     /**
+     * Ошибки выполнения
+     * @var array
+     */
+    protected $errors = [];
+
+    /**
      * Обработка параметров компонента
+     * @param array $arParams
+     * @return array
      */
     public function onPrepareComponentParams($arParams)
     {
+        // Базовые параметры
         $arParams['IBLOCK_ID'] = (int)($arParams['IBLOCK_ID'] ?? 0);
         $arParams['PRICE_CODE'] = (int)($arParams['PRICE_CODE'] ?? 1);
         $arParams['CACHE_TIME'] = (int)($arParams['CACHE_TIME'] ?? 3600);
+        
+        // SEF параметры
         $arParams['SEF_MODE'] = ($arParams['SEF_MODE'] ?? 'Y') === 'Y' ? 'Y' : 'N';
         $arParams['SEF_FOLDER'] = rtrim($arParams['SEF_FOLDER'] ?? '/tariffs/', '/') . '/';
+        
+        // SEO параметры
         $arParams['SET_TITLE'] = ($arParams['SET_TITLE'] ?? 'Y') === 'Y' ? 'Y' : 'N';
         $arParams['ADD_SECTIONS_CHAIN'] = ($arParams['ADD_SECTIONS_CHAIN'] ?? 'Y') === 'Y' ? 'Y' : 'N';
         $arParams['SET_STATUS_404'] = ($arParams['SET_STATUS_404'] ?? 'N') === 'Y' ? 'Y' : 'N';
+        
+        // Кеширование
+        $arParams['CACHE_FILTER'] = ($arParams['CACHE_FILTER'] ?? 'N') === 'Y' ? 'Y' : 'N';
+        $arParams['CACHE_GROUPS'] = ($arParams['CACHE_GROUPS'] ?? 'Y') === 'Y' ? 'Y' : 'N';
+        
+        // Проверяем время кеширования
+        if ($arParams['CACHE_TIME'] < 0) {
+            $arParams['CACHE_TIME'] = 3600;
+        }
         
         return $arParams;
     }
 
     /**
      * Проверка необходимых модулей
+     * @return bool
+     * @throws LoaderException
      */
     private function checkModules()
     {
         if (!Loader::includeModule('iblock')) {
-            throw new SystemException('Модуль iblock не установлен');
+            throw new LoaderException('Модуль "Информационные блоки" не установлен');
         }
         
         if (!Loader::includeModule('catalog')) {
-            throw new SystemException('Модуль catalog не установлен');
+            throw new LoaderException('Модуль "Торговый каталог" не установлен');
+        }
+        
+        return true;
+    }
+
+    /**
+     * Проверка параметров компонента
+     * @return bool
+     * @throws SystemException
+     */
+    private function checkParams()
+    {
+        if ($this->arParams['IBLOCK_ID'] <= 0) {
+            throw new SystemException('Не указан инфоблок тарифов');
+        }
+        
+        // Проверяем существование инфоблока
+        $rsIBlock = CIBlock::GetList([], ['ID' => $this->arParams['IBLOCK_ID'], 'ACTIVE' => 'Y']);
+        if (!$rsIBlock->Fetch()) {
+            throw new SystemException('Указанный инфоблок не найден или неактивен');
         }
         
         return true;
@@ -53,34 +99,27 @@ class MonitoringTariffsSimple extends CBitrixComponent
             $this->checkModules();
             
             // Проверяем параметры
-            if ($this->arParams['IBLOCK_ID'] <= 0) {
-                throw new SystemException('Не указан инфоблок');
-            }
+            $this->checkParams();
 
+            // Определяем текущую страницу и переменные
             $page = 'list';
             $arVariables = [];
             
-            // Определяем текущую страницу
             if ($this->arParams['SEF_MODE'] === 'Y') {
-                $engine = new CComponentEngine($this);
-                
-                $arUrlTemplates = [
-                    'list' => '',
-                    'detail' => '#ELEMENT_CODE#/',
-                ];
-                
-                $page = $engine->guessComponentPath(
-                    $this->arParams['SEF_FOLDER'],
-                    $arUrlTemplates,
-                    $arVariables
-                );
-                
-                if ($page === 'detail' && !empty($arVariables['ELEMENT_CODE'])) {
-                    $this->arResult['VARIABLES'] = $arVariables;
-                } else {
-                    $page = 'list';
-                }
+                $page = $this->processSef($arVariables);
             }
+
+            // Инициализируем результат
+            $this->arResult = [
+                'ITEMS' => [],
+                'ITEM' => null,
+                'VARIABLES' => $arVariables,
+                'FOLDER' => $this->arParams['SEF_FOLDER'],
+                'URL_TEMPLATES' => [
+                    'list' => $this->arParams['SEF_FOLDER'],
+                    'detail' => $this->arParams['SEF_FOLDER'] . '#ELEMENT_CODE#/',
+                ]
+            ];
 
             // Обработка страниц
             if ($page === 'detail') {
@@ -92,11 +131,48 @@ class MonitoringTariffsSimple extends CBitrixComponent
             // Подключаем шаблон
             $this->includeComponentTemplate($page);
             
+        } catch (LoaderException $e) {
+            $this->errors[] = $e->getMessage();
+            ShowError($e->getMessage());
         } catch (SystemException $e) {
+            $this->errors[] = $e->getMessage();
             ShowError($e->getMessage());
         } catch (Exception $e) {
-            ShowError('Ошибка выполнения компонента: ' . $e->getMessage());
+            $this->errors[] = 'Системная ошибка: ' . $e->getMessage();
+            ShowError('Произошла ошибка при выполнении компонента');
+            
+            // Логируем подробную ошибку для разработчика
+            if (defined('SITE_DEBUG') && SITE_DEBUG) {
+                AddMessage2Log($e->getMessage() . "\n" . $e->getTraceAsString(), 'monitoring.tariffs');
+            }
         }
+    }
+
+    /**
+     * Обработка SEF режима
+     * @param array &$arVariables
+     * @return string
+     */
+    private function processSef(&$arVariables)
+    {
+        $engine = new CComponentEngine($this);
+        
+        $arUrlTemplates = [
+            'list' => '',
+            'detail' => '#ELEMENT_CODE#/',
+        ];
+        
+        $page = $engine->guessComponentPath(
+            $this->arParams['SEF_FOLDER'],
+            $arUrlTemplates,
+            $arVariables
+        );
+        
+        if ($page === 'detail' && !empty($arVariables['ELEMENT_CODE'])) {
+            return 'detail';
+        }
+        
+        return 'list';
     }
 
     /**
@@ -106,9 +182,9 @@ class MonitoringTariffsSimple extends CBitrixComponent
     {
         global $APPLICATION;
         
-        // SEO
+        // SEO для списка
         if ($this->arParams['SET_TITLE'] === 'Y') {
-            $APPLICATION->SetTitle('Тарифы мониторинга');
+            $APPLICATION->SetTitle('Тарифы мониторинга транспорта');
         }
 
         if ($this->arParams['ADD_SECTIONS_CHAIN'] === 'Y') {
@@ -122,6 +198,7 @@ class MonitoringTariffsSimple extends CBitrixComponent
 
     /**
      * Обработка детальной страницы
+     * @param string $elementCode
      */
     private function processDetailPage($elementCode)
     {
@@ -131,12 +208,13 @@ class MonitoringTariffsSimple extends CBitrixComponent
         $this->arResult['ITEM'] = $this->getItem($elementCode);
         
         if (!$this->arResult['ITEM']) {
+            // Тариф не найден
             if ($this->arParams['SET_STATUS_404'] === 'Y') {
                 @define('ERROR_404', 'Y');
                 CHTTP::SetStatus('404 Not Found');
             }
             
-            // Показываем список
+            // Показываем список вместо детальной страницы
             $this->processListPage();
             return;
         }
@@ -150,10 +228,17 @@ class MonitoringTariffsSimple extends CBitrixComponent
             $APPLICATION->AddChainItem('Тарифы', $this->arParams['SEF_FOLDER']);
             $APPLICATION->AddChainItem($this->arResult['ITEM']['NAME']);
         }
+        
+        // Устанавливаем мета-описание
+        if (!empty($this->arResult['ITEM']['PREVIEW_TEXT'])) {
+            $APPLICATION->SetPageProperty('description', 
+                strip_tags($this->arResult['ITEM']['PREVIEW_TEXT']));
+        }
     }
 
     /**
      * Получение списка тарифов
+     * @return array
      */
     private function getItems()
     {
@@ -199,13 +284,84 @@ class MonitoringTariffsSimple extends CBitrixComponent
     }
 
     /**
+     * Получение данных тарифов из БД
+     * @return array
+     */
+    private function fetchItems()
+    {
+        $arSelect = [
+            'ID', 'IBLOCK_ID', 'NAME', 'CODE', 'PREVIEW_TEXT', 'PREVIEW_PICTURE', 
+            'DETAIL_TEXT', 'DETAIL_PICTURE', 'CATALOG_QUANTITY', 'ACTIVE', 'SORT',
+            'PROPERTY_CONNECTION_TYPE', 'PROPERTY_HAS_EQUIPMENT', 'PROPERTY_EQUIPMENT_TYPE',
+            'PROPERTY_TRACKER_FEATURES', 'PROPERTY_HAS_CAN', 'PROPERTY_HAS_ENGINE_BLOCK', 
+            'PROPERTY_HAS_INSTALLATION', 'PROPERTY_EQUIPMENT_COST', 'PROPERTY_INSTALLATION_COST', 
+            'PROPERTY_SUBSCRIPTION_COST', 'PROPERTY_TOTAL_COST_PER_UNIT', 'PROPERTY_VEHICLE_COUNT', 
+            'PROPERTY_HAS_CONSULTATION', 'PROPERTY_PACKAGE_DESCRIPTION'
+        ];
+        
+        $arFilter = [
+            'IBLOCK_ID' => $this->arParams['IBLOCK_ID'], 
+            'ACTIVE' => 'Y'
+        ];
+        
+        $arOrder = ['SORT' => 'ASC', 'NAME' => 'ASC'];
+        
+        $items = [];
+        $res = CIBlockElement::GetList($arOrder, $arFilter, false, false, $arSelect);
+
+        while ($ob = $res->GetNextElement()) {
+            $fields = $ob->GetFields();
+            $props = $ob->GetProperties();
+
+            $item = $this->formatItem($fields, $props);
+            if ($item) {
+                $items[] = $item;
+            }
+        }
+
+        return $items;
+    }
+
+    /**
      * Получение одного тарифа по коду
+     * @param string $code
+     * @return array|null
      */
     private function getItem($code)
     {
         $code = trim($code);
         if ($code === '') return null;
 
+        // Кеширование детальной страницы
+        $cacheTime = $this->arParams['CACHE_TIME'];
+        $cacheId = 'monitoring_tariff_detail_' . md5($code) . '_' . $this->arParams['IBLOCK_ID'];
+        $cachePath = '/monitoring/tariffs/' . $this->arParams['IBLOCK_ID'] . '/detail/';
+        
+        $cache = Cache::createInstance();
+        
+        if ($cache->initCache($cacheTime, $cacheId, $cachePath)) {
+            return $cache->getVars();
+        }
+
+        $cache->startDataCache();
+
+        try {
+            $item = $this->fetchItem($code);
+            $cache->endDataCache($item);
+            return $item;
+        } catch (Exception $e) {
+            $cache->abortDataCache();
+            throw $e;
+        }
+    }
+
+    /**
+     * Получение одного тарифа из БД
+     * @param string $code
+     * @return array|null
+     */
+    private function fetchItem($code)
+    {
         $arFilter = [
             'IBLOCK_ID' => $this->arParams['IBLOCK_ID'], 
             'ACTIVE' => 'Y', 
@@ -224,9 +380,9 @@ class MonitoringTariffsSimple extends CBitrixComponent
 
         $res = CIBlockElement::GetList([], $arFilter, false, false, $arSelect);
         if ($ob = $res->GetNextElement()) {
-            $f = $ob->GetFields();
-            $p = $ob->GetProperties();
-            return $this->formatItem($f, $p);
+            $fields = $ob->GetFields();
+            $props = $ob->GetProperties();
+            return $this->formatItem($fields, $props);
         }
         
         return null;
@@ -234,75 +390,186 @@ class MonitoringTariffsSimple extends CBitrixComponent
 
     /**
      * Форматирование элемента
+     * @param array $fields
+     * @param array $properties
+     * @return array
      */
     private function formatItem($fields, $properties)
     {
-        // Получаем цену
-        $price = 0;
-        if ($this->arParams['PRICE_CODE']) {
+        try {
+            // Получаем цену
+            $price = $this->getItemPrice($fields['ID']);
+
+            // Обработка свойств с проверками
+            $connectionType = $this->getPropertyValue($properties, 'CONNECTION_TYPE');
+            $equipmentType = $this->getPropertyValue($properties, 'EQUIPMENT_TYPE');
+            $trackerFeatures = $this->getPropertyMultiValue($properties, 'TRACKER_FEATURES');
+
+            // Обработка HTML-текста пакета
+            $packageDescription = $this->getPropertyHtmlValue($properties, 'PACKAGE_DESCRIPTION');
+
+            return [
+                'ID' => (int)$fields['ID'],
+                'IBLOCK_ID' => (int)$fields['IBLOCK_ID'],
+                'NAME' => $fields['NAME'],
+                'CODE' => $fields['CODE'],
+                'PREVIEW_TEXT' => $fields['PREVIEW_TEXT'],
+                'DETAIL_TEXT' => $fields['DETAIL_TEXT'],
+                'PREVIEW_PIC' => CFile::GetPath($fields['PREVIEW_PICTURE']),
+                'DETAIL_PIC' => CFile::GetPath($fields['DETAIL_PICTURE']),
+                'PRICE' => $price,
+                'CATALOG_QUANTITY' => (float)($fields['CATALOG_QUANTITY'] ?? 0),
+                'DETAIL_PAGE_URL' => $this->arParams['SEF_FOLDER'] . $fields['CODE'] . '/',
+                
+                // Свойства тарифа
+                'CONNECTION_TYPE' => $connectionType,
+                'HAS_EQUIPMENT' => $this->getBoolProperty($properties, 'HAS_EQUIPMENT'),
+                'EQUIPMENT_TYPE' => $equipmentType,
+                'TRACKER_FEATURES' => $trackerFeatures,
+                'HAS_CAN' => $this->getBoolProperty($properties, 'HAS_CAN'),
+                'HAS_ENGINE_BLOCK' => $this->getBoolProperty($properties, 'HAS_ENGINE_BLOCK'),
+                'HAS_INSTALLATION' => $this->getBoolProperty($properties, 'HAS_INSTALLATION'),
+                'HAS_CONSULTATION' => $this->getBoolProperty($properties, 'HAS_CONSULTATION'),
+                
+                // Стоимостные показатели
+                'EQUIPMENT_COST' => (float)$this->getPropertyValue($properties, 'EQUIPMENT_COST', 0),
+                'INSTALLATION_COST' => (float)$this->getPropertyValue($properties, 'INSTALLATION_COST', 0),
+                'SUBSCRIPTION_COST' => (float)$this->getPropertyValue($properties, 'SUBSCRIPTION_COST', 0),
+                'TOTAL_COST_PER_UNIT' => (float)$this->getPropertyValue($properties, 'TOTAL_COST_PER_UNIT', 0),
+                'VEHICLE_COUNT' => (int)$this->getPropertyValue($properties, 'VEHICLE_COUNT', 1),
+                
+                'PACKAGE_DESCRIPTION' => $packageDescription,
+            ];
+            
+        } catch (Exception $e) {
+            // Логируем ошибку форматирования
+            if (defined('SITE_DEBUG') && SITE_DEBUG) {
+                AddMessage2Log('Error formatting tariff item ID ' . $fields['ID'] . ': ' . $e->getMessage(), 'monitoring.tariffs');
+            }
+            return null;
+        }
+    }
+
+    /**
+     * Получение цены товара
+     * @param int $productId
+     * @return float
+     */
+    private function getItemPrice($productId)
+    {
+        if (!$this->arParams['PRICE_CODE']) {
+            return 0;
+        }
+
+        try {
             $priceRow = PriceTable::getList([
-                'filter' => ['PRODUCT_ID' => $fields['ID'], 'CATALOG_GROUP_ID' => $this->arParams['PRICE_CODE']],
+                'filter' => [
+                    'PRODUCT_ID' => $productId, 
+                    'CATALOG_GROUP_ID' => $this->arParams['PRICE_CODE']
+                ],
                 'select' => ['PRICE']
             ])->fetch();
-            if ($priceRow) {
-                $price = (float)$priceRow['PRICE'];
+            
+            return $priceRow ? (float)$priceRow['PRICE'] : 0;
+        } catch (Exception $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Получение значения свойства
+     * @param array $properties
+     * @param string $code
+     * @param mixed $default
+     * @return mixed
+     */
+    private function getPropertyValue($properties, $code, $default = '')
+    {
+        if (!isset($properties[$code])) {
+            return $default;
+        }
+
+        $value = $properties[$code]['VALUE'];
+        
+        if (is_array($value)) {
+            return !empty($value) ? $value[0] : $default;
+        }
+        
+        return $value ?: $default;
+    }
+
+    /**
+     * Получение множественного значения свойства
+     * @param array $properties
+     * @param string $code
+     * @return array
+     */
+    private function getPropertyMultiValue($properties, $code)
+    {
+        if (!isset($properties[$code])) {
+            return [];
+        }
+
+        $value = $properties[$code]['VALUE'];
+        
+        if (is_array($value)) {
+            return array_filter($value);
+        }
+        
+        return $value ? [$value] : [];
+    }
+
+    /**
+     * Получение булевого значения свойства
+     * @param array $properties
+     * @param string $code
+     * @return bool
+     */
+    private function getBoolProperty($properties, $code)
+    {
+        if (!isset($properties[$code])) {
+            return false;
+        }
+
+        $xmlId = $properties[$code]['VALUE_XML_ID'];
+        return $xmlId === 'yes' || $xmlId === 'Y' || $xmlId === '1';
+    }
+
+    /**
+     * Получение HTML значения свойства
+     * @param array $properties
+     * @param string $code
+     * @return string
+     */
+    private function getPropertyHtmlValue($properties, $code)
+    {
+        if (!isset($properties[$code])) {
+            return '';
+        }
+
+        // Пробуем получить необработанное значение
+        if (!empty($properties[$code]['~VALUE'])) {
+            $value = $properties[$code]['~VALUE'];
+            
+            if (is_array($value) && isset($value['TEXT'])) {
+                return $value['TEXT'];
+            }
+            
+            if (is_string($value)) {
+                return $value;
             }
         }
 
-        // Обработка свойств
-        $connectionType = is_array($properties['CONNECTION_TYPE']['VALUE']) 
-            ? $properties['CONNECTION_TYPE']['VALUE'][0] 
-            : ($properties['CONNECTION_TYPE']['VALUE'] ?? '');
+        // Fallback к обычному значению
+        return $this->getPropertyValue($properties, $code);
+    }
 
-        $equipmentType = is_array($properties['EQUIPMENT_TYPE']['VALUE']) 
-            ? $properties['EQUIPMENT_TYPE']['VALUE'][0] 
-            : ($properties['EQUIPMENT_TYPE']['VALUE'] ?? '');
-
-        $trackerFeatures = [];
-        if (!empty($properties['TRACKER_FEATURES']['VALUE'])) {
-            $trackerFeatures = is_array($properties['TRACKER_FEATURES']['VALUE']) 
-                ? $properties['TRACKER_FEATURES']['VALUE'] 
-                : [$properties['TRACKER_FEATURES']['VALUE']];
-        }
-
-        // Обработка HTML-текста пакета
-        $packageDescription = '';
-        if (!empty($properties['PACKAGE_DESCRIPTION']['~VALUE'])) {
-            if (is_array($properties['PACKAGE_DESCRIPTION']['~VALUE'])) {
-                $packageDescription = $properties['PACKAGE_DESCRIPTION']['~VALUE']['TEXT'] ?? '';
-            } else {
-                $packageDescription = $properties['PACKAGE_DESCRIPTION']['~VALUE'];
-            }
-        } elseif (!empty($properties['PACKAGE_DESCRIPTION']['VALUE'])) {
-            $packageDescription = $properties['PACKAGE_DESCRIPTION']['VALUE'];
-        }
-
-        return [
-            'ID' => (int)$fields['ID'],
-            'IBLOCK_ID' => (int)$fields['IBLOCK_ID'],
-            'NAME' => $fields['NAME'],
-            'CODE' => $fields['CODE'],
-            'PREVIEW_TEXT' => $fields['PREVIEW_TEXT'],
-            'DETAIL_TEXT' => $fields['DETAIL_TEXT'],
-            'PREVIEW_PIC' => CFile::GetPath($fields['PREVIEW_PICTURE']),
-            'DETAIL_PIC' => CFile::GetPath($fields['DETAIL_PICTURE']),
-            'PRICE' => $price,
-            'CATALOG_QUANTITY' => (float)($fields['CATALOG_QUANTITY'] ?? 0),
-            'DETAIL_PAGE_URL' => $this->arParams['SEF_FOLDER'] . $fields['CODE'] . '/',
-            'CONNECTION_TYPE' => $connectionType,
-            'HAS_EQUIPMENT' => ($properties['HAS_EQUIPMENT']['VALUE_XML_ID'] === 'yes'),
-            'EQUIPMENT_TYPE' => $equipmentType,
-            'TRACKER_FEATURES' => $trackerFeatures,
-            'HAS_CAN' => ($properties['HAS_CAN']['VALUE_XML_ID'] === 'yes'),
-            'HAS_ENGINE_BLOCK' => ($properties['HAS_ENGINE_BLOCK']['VALUE_XML_ID'] === 'yes'),
-            'HAS_INSTALLATION' => ($properties['HAS_INSTALLATION']['VALUE_XML_ID'] === 'yes'),
-            'EQUIPMENT_COST' => (float)($properties['EQUIPMENT_COST']['VALUE'] ?? 0),
-            'INSTALLATION_COST' => (float)($properties['INSTALLATION_COST']['VALUE'] ?? 0),
-            'SUBSCRIPTION_COST' => (float)($properties['SUBSCRIPTION_COST']['VALUE'] ?? 0),
-            'TOTAL_COST_PER_UNIT' => (float)($properties['TOTAL_COST_PER_UNIT']['VALUE'] ?? 0),
-            'VEHICLE_COUNT' => (int)($properties['VEHICLE_COUNT']['VALUE'] ?? 1),
-            'HAS_CONSULTATION' => ($properties['HAS_CONSULTATION']['VALUE_XML_ID'] === 'yes'),
-            'PACKAGE_DESCRIPTION' => $packageDescription,
-        ];
+    /**
+     * Получение списка ошибок
+     * @return array
+     */
+    public function getErrors()
+    {
+        return $this->errors;
     }
 }
